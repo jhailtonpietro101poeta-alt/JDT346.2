@@ -1,0 +1,12 @@
+# Segredos e arquivos pessoais — NUNCA suba para o GitHub
+.env
+*.keystore
+*.jks
+signing-key-info.txt
+judite_memoria.json
+
+# Arquivos automáticos
+__pycache__/
+*.pyc
+.venv/
+.vscode/

@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JUDITE IA</title>
+<meta name="theme-color" content="#030a12">
+<meta name="description" content="JUDITE IA — assistente do projeto JDT346">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<style>
+  :root {
+    --bg: #030a12; --painel: rgba(10, 28, 44, .78); --texto: #e6f6ff; --suave: #7fa3b8;
+    --borda: rgba(56, 225, 255, .18); --ciano: #38e1ff; --azul: #2b7bff; --ouro: #ffc861;
+    --erro-bg: rgba(255, 90, 90, .12); --erro: #ffb0b0; --codigo: rgba(0, 0, 0, .38);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column;
+    color: var(--texto); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px;
+    background:
+      radial-gradient(ellipse at 50% -10%, rgba(43,123,255,.22), transparent 55%),
+      linear-gradient(rgba(56,225,255,.035) 1px, transparent 1px) 0 0 / 100% 34px,
+      linear-gradient(90deg, rgba(56,225,255,.035) 1px, transparent 1px) 0 0 / 34px 100%,
+      var(--bg);
+  }
+
+  /* ---------- cabeçalho ---------- */
+  header {
+    display: flex; align-items: center; gap: 10px;
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+    border-bottom: 1px solid var(--borda); background: rgba(3,10,18,.7); backdrop-filter: blur(8px);
+  }
+  .mini-orb {
+    width: 34px; height: 34px; border-radius: 50%; flex: none;
+    background: radial-gradient(circle at 35% 30%, #fff 0, var(--ciano) 28%, var(--azul) 65%, #0a2a66 100%);
+    box-shadow: 0 0 14px rgba(56,225,255,.7), inset 0 0 8px rgba(255,255,255,.4);
+  }
+  header h1 { margin: 0; font-size: 17px; letter-spacing: .14em; font-weight: 700; flex: 1; line-height: 1.15; white-space: nowrap; min-width: 0; }
+  @media (max-width: 460px) { header h1 { font-size: 15px; letter-spacing: .1em; } .btn-topo .rot { display: none; } }
+  header h1 small { display: block; font-size: 10px; letter-spacing: .18em; font-weight: 400; color: var(--suave); }
+  .btn-topo {
+    border: 1px solid var(--borda); background: rgba(56,225,255,.07); color: var(--texto);
+    height: 36px; min-width: 36px; padding: 0 11px; border-radius: 10px; font-size: 14px; cursor: pointer; font-family: inherit;
+  }
+  .btn-topo:hover { border-color: var(--ciano); background: rgba(56,225,255,.16); }
+  .btn-topo.destaque { border-color: var(--ciano); color: var(--ciano); }
+
+  /* ---------- mensagens ---------- */
+  #mensagens {
+    flex: 1; overflow-y: auto; padding: 16px 12px; display: flex; flex-direction: column; gap: 12px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--borda) transparent;
+  }
+  .bolha {
+    max-width: min(86%, 680px); padding: 11px 15px; border-radius: 16px; line-height: 1.5;
+    white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+  .bolha.user {
+    align-self: flex-end; color: #00131f; font-weight: 500; border-bottom-right-radius: 4px;
+    background: linear-gradient(135deg, var(--ciano), #7ab8ff);
+  }
+  .bolha.bot {
+    align-self: flex-start; background: var(--painel); border: 1px solid var(--borda);
+    border-left: 3px solid var(--ciano); border-bottom-left-radius: 4px; backdrop-filter: blur(6px);
+  }
+  .bolha.erro { align-self: center; background: var(--erro-bg); color: var(--erro); font-size: 14px; border: 1px solid rgba(255,90,90,.3); }
+  .bolha code { background: var(--codigo); padding: 1px 5px; border-radius: 5px; font-family: ui-monospace, Consolas, monospace; font-size: .92em; }
+  .bolha pre { margin: 8px 0; background: var(--codigo); padding: 10px 12px; border-radius: 10px; overflow-x: auto; white-space: pre; border: 1px solid var(--borda); }
+  .bolha pre code { background: none; padding: 0; }
+  .bolha strong { color: var(--ouro); font-weight: 650; }
+  .digitando { color: var(--suave); font-size: 14px; }
+  .digitando .pontos span {
+    display: inline-block; width: 6px; height: 6px; margin-right: 3px; border-radius: 50%;
+    background: var(--ciano); animation: pulo 1.2s infinite ease-in-out;
+  }
+  .digitando .pontos span:nth-child(2) { animation-delay: .15s; }
+  .digitando .pontos span:nth-child(3) { animation-delay: .3s; }
+  @keyframes pulo { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+  .bolha.imagem { padding: 8px; white-space: normal; }
+  .bolha.imagem img { display: block; width: 100%; max-width: 420px; border-radius: 10px; background: #000; }
+  .bolha.imagem .legenda { font-size: 12px; color: var(--suave); margin: 6px 4px 2px; }
+  .bolha.imagem .acoes { display: flex; gap: 8px; margin: 6px 2px 0; }
+  .bolha.imagem .acoes a, .bolha.imagem .acoes button {
+    font: inherit; font-size: 12px; color: var(--suave); border: 1px solid var(--borda); background: transparent;
+    border-radius: 999px; padding: 4px 10px; cursor: pointer; text-decoration: none;
+  }
+  .bolha.imagem .acoes a:hover, .bolha.imagem .acoes button:hover { color: var(--ciano); border-color: var(--ciano); }
+  .carregando-img { width: min(70vw, 420px); aspect-ratio: 1; border-radius: 10px; display: grid; place-items: center; color: var(--suave); font-size: 14px;
+    background: linear-gradient(110deg, rgba(56,225,255,.05) 30%, rgba(56,225,255,.16) 50%, rgba(56,225,255,.05) 70%) 0 0 / 200% 100%;
+    animation: brilho 1.4s linear infinite; }
+  @keyframes brilho { to { background-position: -200% 0; } }
+
+  .btn-ouvir {
+    display: flex; width: fit-content; align-items: center; gap: 5px; margin-top: 8px; padding: 4px 10px;
+    border-radius: 999px; border: 1px solid var(--borda); background: transparent; color: var(--suave);
+    font-size: 12px; cursor: pointer; font-family: inherit;
+  }
+  .btn-ouvir:hover, .btn-ouvir.falando { color: var(--ciano); border-color: var(--ciano); }
+
+  /* ---------- compositor ---------- */
+  form#compositor {
+    display: flex; gap: 8px; align-items: flex-end; background: rgba(3,10,18,.82); backdrop-filter: blur(8px);
+    border-top: 1px solid var(--borda); padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  #campo {
+    flex: 1; resize: none; max-height: 140px; padding: 11px 15px; border-radius: 22px;
+    border: 1px solid var(--borda); background: rgba(10,28,44,.9); color: var(--texto);
+    font: inherit; line-height: 1.35; outline: none;
+  }
+  #campo:focus { border-color: var(--ciano); box-shadow: 0 0 0 3px rgba(56,225,255,.12); }
+  #campo::placeholder { color: var(--suave); }
+  .btn-redondo {
+    width: 44px; height: 44px; min-width: 44px; border-radius: 50%; cursor: pointer; font-size: 19px;
+    display: grid; place-items: center; border: 1px solid var(--borda); background: rgba(10,28,44,.9); color: var(--texto);
+  }
+  .btn-redondo:hover { border-color: var(--ciano); }
+  #enviar { border: 0; color: #00131f; background: linear-gradient(135deg, var(--ciano), var(--azul)); font-weight: 700; }
+  #enviar:disabled { opacity: .5; cursor: default; }
+  #microfone.gravando { background: #e6453c; border-color: #e6453c; color: #fff; animation: pulsar 1.1s infinite; }
+  @keyframes pulsar { 0%, 100% { box-shadow: 0 0 0 0 rgba(230,69,60,.45); } 50% { box-shadow: 0 0 0 9px rgba(230,69,60,0); } }
+
+  /* ---------- modo conversa (tela da esfera) ---------- */
+  #conversa {
+    position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center;
+    justify-content: space-between; text-align: center;
+    padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
+    background:
+      radial-gradient(circle at 50% 42%, rgba(43,123,255,.28), transparent 60%),
+      linear-gradient(rgba(56,225,255,.04) 1px, transparent 1px) 0 0 / 100% 34px,
+      linear-gradient(90deg, rgba(56,225,255,.04) 1px, transparent 1px) 0 0 / 34px 100%, #020710;
+  }
+  #conversa.aberta { display: flex; }
+  #conversa .titulo { letter-spacing: .3em; font-size: 12px; color: var(--suave); }
+  .palco { flex: 1; display: grid; place-items: center; width: 100%; }
+  .esfera {
+    position: relative; width: min(56vw, 240px); aspect-ratio: 1; border-radius: 50%; cursor: pointer; border: 0; padding: 0;
+    background: radial-gradient(circle at 35% 30%, #fff 0, var(--ciano) 22%, var(--azul) 58%, #07265e 100%);
+    box-shadow: 0 0 60px rgba(56,225,255,.55), 0 0 130px rgba(43,123,255,.35), inset 0 0 40px rgba(255,255,255,.28);
+    transition: transform .25s ease, filter .25s ease;
+  }
+  .esfera::before, .esfera::after {
+    content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 1px solid rgba(56,225,255,.5); opacity: 0;
+  }
+  .esfera::after { inset: -30px; border-color: rgba(43,123,255,.45); }
+  #conversa[data-estado="ocioso"] .esfera { filter: saturate(.5) brightness(.75); animation: respirar 4s ease-in-out infinite; }
+  #conversa[data-estado="ouvindo"] .esfera { animation: respirar 1.6s ease-in-out infinite; }
+  #conversa[data-estado="ouvindo"] .esfera::before { animation: onda 1.6s ease-out infinite; }
+  #conversa[data-estado="ouvindo"] .esfera::after { animation: onda 1.6s ease-out .5s infinite; }
+  #conversa[data-estado="pensando"] .esfera { filter: hue-rotate(40deg) brightness(1.05); animation: girar 1.2s ease-in-out infinite; }
+  #conversa[data-estado="falando"] .esfera { animation: falar .55s ease-in-out infinite; filter: hue-rotate(-20deg) brightness(1.15); }
+  #conversa[data-estado="falando"] .esfera::before { animation: onda 1.1s ease-out infinite; }
+  @keyframes respirar { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  @keyframes onda { 0% { opacity: .8; transform: scale(.96); } 100% { opacity: 0; transform: scale(1.25); } }
+  @keyframes falar { 0%, 100% { transform: scale(1); } 30% { transform: scale(1.09); } 60% { transform: scale(.97); } }
+  @keyframes girar { 0% { transform: scale(.95) rotate(0); } 50% { transform: scale(1.03) rotate(180deg); } 100% { transform: scale(.95) rotate(360deg); } }
+  #conversa .estado { font-size: 15px; letter-spacing: .18em; color: var(--ciano); text-transform: uppercase; min-height: 22px; }
+  #conversa .fala {
+    min-height: 3.4em; max-height: 28vh; overflow-y: auto; width: min(92vw, 560px); margin: 8px 0 18px;
+    color: var(--texto); line-height: 1.45; font-size: 16px;
+  }
+  #conversa .fala .eu { color: var(--suave); font-style: italic; }
+  #conversa .rodape { display: flex; gap: 10px; }
+  #conversa .rodape button { height: 42px; padding: 0 18px; border-radius: 999px; font: inherit; cursor: pointer;
+    border: 1px solid var(--borda); background: rgba(10,28,44,.9); color: var(--texto); }
+  #conversa .rodape .sair { border-color: rgba(255,90,90,.5); color: #ffb0b0; }
+
+  /* ---------- diálogos ---------- */
+  dialog {
+    border: 1px solid var(--borda); border-radius: 18px; padding: 20px; width: min(92vw, 400px);
+    background: #08192a; color: var(--texto); box-shadow: 0 10px 50px rgba(0,0,0,.6);
+  }
+  dialog::backdrop { background: rgba(0,0,0,.65); }
+  dialog h2 { margin: 0 0 6px; font-size: 18px; letter-spacing: .06em; }
+  dialog p { margin: 0 0 12px; color: var(--suave); font-size: 14px; }
+  dialog label { display: block; font-size: 13px; color: var(--suave); margin: 12px 0 4px; }
+  dialog input[type=password], dialog select {
+    width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--borda);
+    background: rgba(3,10,18,.9); color: var(--texto); font: inherit;
+  }
+  dialog input[type=range] { width: 100%; accent-color: var(--ciano); }
+  dialog .linha { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; }
+  dialog .linha input { accent-color: var(--ciano); width: 18px; height: 18px; }
+  dialog .acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; }
+  dialog button { border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; cursor: pointer; }
+  dialog .sec { background: rgba(56,225,255,.1); color: var(--texto); border: 1px solid var(--borda); }
+  dialog .pri { background: linear-gradient(135deg, var(--ciano), var(--azul)); color: #00131f; font-weight: 650; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="mini-orb" aria-hidden="true"></div>
+  <h1>JUDITE IA <small>PROJETO JDT346</small></h1>
+  <button id="btnConversa" class="btn-topo destaque" type="button" title="Conversar por voz" aria-label="Conversar por voz" hidden>🎙<span class="rot"> Conversa</span></button>
+  <button id="btnAjustes" class="btn-topo" type="button" title="Ajustes" aria-label="Ajustes">⚙</button>
+  <button id="btnNova" class="btn-topo" type="button" title="Nova conversa" aria-label="Nova conversa">Nova</button>
+</header>
+
+<main id="mensagens" aria-live="polite"></main>
+
+<form id="compositor" autocomplete="off">
+  <button id="microfone" class="btn-redondo" type="button" aria-label="Ditar mensagem por voz" title="Ditar por voz" hidden>🎤</button>
+  <textarea id="campo" rows="1" placeholder="Escreva, ou peça: “gere uma imagem de…”" aria-label="Mensagem"></textarea>
+  <button id="enviar" class="btn-redondo" type="submit" aria-label="Enviar">➤</button>
+</form>
+
+<!-- modo conversa por voz -->
+<section id="conversa" data-estado="ocioso" aria-label="Modo conversa por voz">
+  <div class="titulo">JUDITE · MODO CONVERSA</div>
+  <div class="palco"><button class="esfera" id="esfera" type="button" aria-label="Tocar para falar ou interromper"></button></div>
+  <div>
+    <div class="estado" id="convEstado">Pronta</div>
+    <div class="fala" id="convFala"></div>
+    <div class="rodape"><button type="button" class="sair" id="convSair">Encerrar</button></div>
+  </div>
+</section>
+
+<dialog id="dlgAcesso">
+  <form method="dialog" id="formAcesso">
+    <h2>Código de acesso</h2>
+    <p>Digite o código que você definiu no servidor (variável JUDITE_TOKEN). Ele fica salvo só neste aparelho.</p>
+    <input id="inpToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Código de acesso">
+    <div class="acoes">
+      <button type="button" class="sec" id="btnCancelarAcesso">Cancelar</button>
+      <button type="submit" class="pri" value="ok">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgAjustes">
+  <h2>Ajustes</h2>
+  <p>Voz e acesso. Tudo fica salvo só neste aparelho.</p>
+  <label for="selVoz">Voz da JUDITE</label>
+  <select id="selVoz" aria-label="Voz"></select>
+  <label for="rngVel">Velocidade da fala: <span id="lblVel">1.0</span>×</label>
+  <input id="rngVel" type="range" min="0.7" max="1.4" step="0.05" value="1">
+  <label for="rngTom">Tom da voz: <span id="lblTom">1.0</span></label>
+  <input id="rngTom" type="range" min="0.5" max="1.5" step="0.05" value="1">
+  <div class="linha"><input id="chkAuto" type="checkbox"><label for="chkAuto" style="margin:0;color:inherit">Ler as respostas em voz alta automaticamente</label></div>
+  <div class="acoes">
+    <button type="button" class="sec" id="btnTestarVoz">Testar voz</button>
+    <button type="button" class="sec" id="btnAbrirAcesso">Código de acesso</button>
+    <button type="button" class="pri" id="btnFecharAjustes">Pronto</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- armazenamento local ----------
+  const CH_TOKEN = 'judite:token', CH_HIST = 'judite:historico', CH_VOZ = 'judite:voz';
+  const MAX_SALVO = 60;
+  const guardar = {
+    ler(chave, padrao) { try { const v = localStorage.getItem(chave); return v === null ? padrao : JSON.parse(v); } catch { return padrao; } },
+    gravar(chave, valor) { try { localStorage.setItem(chave, JSON.stringify(valor)); } catch { /* bloqueado */ } }
+  };
+
+  let historico = guardar.ler(CH_HIST, []);
+  if (!Array.isArray(historico)) historico = [];
+  let ocupado = false;
+  let cfgVoz = Object.assign({ nome: '', velocidade: 1, tom: 1, auto: false }, guardar.ler(CH_VOZ, {}));
+
+  const $ = (id) => document.getElementById(id);
+  const lista = $('mensagens'), campo = $('campo'), botao = $('enviar');
+  const dlg = $('dlgAcesso'), inpToken = $('inpToken');
+
+  // ---------- formatação segura ----------
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = (s) => s
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/^- /gm, '• ');
+  function formatar(texto) {
+    return texto.split(/```[\w-]*\n?([\s\S]*?)```/g).map((parte, i) =>
+      i % 2 ? '<pre><code>' + esc(parte.replace(/\n$/, '')) + '</code></pre>'
+            : inline(esc(parte.replace(/^\n+|\n+$/g, '')))
+    ).join('');
+  }
+
+  // ============================================================
+  //  VOZ — falar (texto → voz)
+  // ============================================================
+  const temVoz = 'speechSynthesis' in window;
+  let vozes = [];
+  let cancelarFala = null;       // função que interrompe a fala atual
+  let botaoVozAtivo = null;
+
+  function carregarVozes() {
+    if (!temVoz) return;
+    vozes = window.speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
+    const sel = $('selVoz');
+    sel.innerHTML = '';
+    const auto = document.createElement('option');
+    auto.value = ''; auto.textContent = 'Automática (melhor disponível)';
+    sel.appendChild(auto);
+    vozes.forEach(v => {
+      const o = document.createElement('option');
+      o.value = v.name; o.textContent = v.name + ' (' + v.lang + ')';
+      sel.appendChild(o);
+    });
+    sel.value = vozes.some(v => v.name === cfgVoz.nome) ? cfgVoz.nome : '';
+  }
+  if (temVoz) {
+    carregarVozes();
+    window.speechSynthesis.addEventListener('voiceschanged', carregarVozes);
+  }
+
+  function melhorVoz() {
+    if (!vozes.length) return null;
+    const escolhida = vozes.find(v => v.name === cfgVoz.nome);
+    if (escolhida) return escolhida;
+    const nota = (v) => {
+      let n = 0;
+      if (v.lang.toLowerCase() === 'pt-br') n += 4;
+      if (/natural|online|neural/i.test(v.name)) n += 5;
+      if (/google/i.test(v.name)) n += 3;
+      if (/antonio|antônio|daniel|ricardo|felipe|male|masculin/i.test(v.name)) n += 2;
+      return n;
+    };
+    return vozes.slice().sort((a, b) => nota(b) - nota(a))[0];
+  }
+
+  function limparParaFala(texto) {
+    return texto.replace(/```[\s\S]*?```/g, ' trecho de código. ').replace(/[*`_#>]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function partirEmTrechos(texto) {
+    // o Chrome corta falas longas; falamos frase por frase
+    const frases = texto.match(/[^.!?;:\n]+[.!?;:]?\s*/g) || [texto];
+    const trechos = []; let atual = '';
+    for (const f of frases) {
+      if ((atual + f).length > 170 && atual) { trechos.push(atual); atual = f; } else atual += f;
+    }
+    if (atual.trim()) trechos.push(atual);
+    return trechos;
+  }
+
+  function pararFala() {
+    if (cancelarFala) { const c = cancelarFala; cancelarFala = null; c(); }
+    if (botaoVozAtivo) { botaoVozAtivo.classList.remove('falando'); botaoVozAtivo.textContent = '🔊 Ouvir'; botaoVozAtivo = null; }
+  }
+
+  function falar(texto, aoTerminar) {
+    if (!temVoz) { if (aoTerminar) aoTerminar(); return; }
+    window.speechSynthesis.cancel();
+    const trechos = partirEmTrechos(limparParaFala(texto));
+    let i = 0, cancelado = false;
+    cancelarFala = () => { cancelado = true; window.speechSynthesis.cancel(); };
+    const proximo = () => {
+      if (cancelado) return;
+      if (i >= trechos.length) { cancelarFala = null; if (aoTerminar) aoTerminar(); return; }
+      const u = new SpeechSynthesisUtterance(trechos[i++]);
+      u.lang = 'pt-BR';
+      const v = melhorVoz(); if (v) u.voice = v;
+      u.rate = cfgVoz.velocidade; u.pitch = cfgVoz.tom;
+      u.onend = proximo;
+      u.onerror = () => { if (!cancelado) proximo(); };
+      window.speechSynthesis.speak(u);
+    };
+    proximo();
+  }
+
+  function alternarFala(btn, texto) {
+    const mesmo = botaoVozAtivo === btn;
+    pararFala();
+    if (mesmo) return;
+    botaoVozAtivo = btn; btn.classList.add('falando'); btn.textContent = '⏹ Parar';
+    falar(texto, pararFala);
+  }
+
+  // ============================================================
+  //  BOLHAS
+  // ============================================================
+  function rolar() { lista.scrollTop = lista.scrollHeight; }
+
+  function bolha(tipo, texto) {
+    const el = document.createElement('div');
+    el.className = 'bolha ' + tipo;
+    if (tipo === 'bot') {
+      el.innerHTML = formatar(texto);
+      if (temVoz) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn-ouvir'; b.textContent = '🔊 Ouvir';
+        b.addEventListener('click', () => alternarFala(b, texto));
+        el.appendChild(b);
+      }
+    } else el.textContent = texto;
+    lista.appendChild(el); rolar();
+    return el;
+  }
+
+  function digitando(msg) {
+    const el = document.createElement('div');
+    el.className = 'bolha bot digitando';
+    el.innerHTML = '<span class="pontos"><span></span><span></span><span></span></span> <span class="txt"></span>';
+    if (msg) el.querySelector('.txt').textContent = msg;
+    lista.appendChild(el); rolar();
+    return el;
+  }
+
+  function desenharTudo() {
+    lista.innerHTML = '';
+    if (historico.length === 0) {
+      bolha('bot', 'Às suas ordens. Sou a **JUDITE**, pronta para ajudar com trabalho, estudos ou apenas uma boa conversa. Posso também **gerar imagens** (peça “gere uma imagem de…”) e conversar por **voz** — toque em “Conversa”. Em que posso ser útil?');
+    }
+    historico.forEach(m => bolha(m.role === 'user' ? 'user' : 'bot', m.content));
+  }
+
+  function limpar() {
+    pararFala(); historico = []; guardar.gravar(CH_HIST, historico); desenharTudo();
+  }
+
+  // ============================================================
+  //  GERAÇÃO DE IMAGENS (Pollinations — gratuito, sem chave)
+  // ============================================================
+  const RE_IMG_CMD = /^\/imagem\s+(.+)/is;
+  const RE_IMG_NAT = /^\s*(?:por favor,?\s*)?(?:judite,?\s*)?(?:gere|gerar|crie|criar|desenhe|desenhar|fa[cç]a|fazer|me\s+(?:mostre|d[êe]))\s+(?:para\s+mim\s+)?(?:uma?\s+)?(?:nova\s+)?(?:imagem|foto|fotografia|ilustra[cç][aã]o|desenho|arte|logo|logotipo|wallpaper|papel de parede)\s*(?:d[eoa]s?|com|que\s+mostre)?\s*(.*)$/is;
+
+  function detectarImagem(texto) {
+    let m = texto.match(RE_IMG_CMD);
+    if (m) return m[1].trim();
+    m = texto.match(RE_IMG_NAT);
+    if (m && m[1].trim().length >= 3) return m[1].trim();
+    return null;
+  }
+
+  function gerarImagem(descricao) {
+    return new Promise((resolve) => {
+      const seed = Math.floor(Math.random() * 1e9);
+      const url = 'https://image.pollinations.ai/prompt/' + encodeURIComponent(descricao) +
+                  '?width=1024&height=1024&nologo=true&seed=' + seed;
+      const el = document.createElement('div');
+      el.className = 'bolha bot imagem';
+      el.innerHTML = '<div class="carregando-img">Criando imagem…</div>';
+      lista.appendChild(el); rolar();
+
+      const img = new Image();
+      img.alt = descricao;
+      let terminou = false;
+      const fim = (ok, msg) => { if (terminou) return; terminou = true; clearTimeout(t); resolve({ ok, msg }); };
+      const t = setTimeout(() => {
+        el.remove(); bolha('erro', 'A imagem demorou demais. O gerador gratuito às vezes fica ocupado — tente de novo em instantes.');
+        fim(false);
+      }, 75000);
+
+      img.onload = () => {
+        el.innerHTML = '';
+        el.appendChild(img);
+        const leg = document.createElement('div'); leg.className = 'legenda'; leg.textContent = descricao;
+        const ac = document.createElement('div'); ac.className = 'acoes';
+        const baixar = document.createElement('a'); baixar.href = url; baixar.target = '_blank'; baixar.rel = 'noopener'; baixar.textContent = '⬇ Abrir / baixar';
+        const outra = document.createElement('button'); outra.type = 'button'; outra.textContent = '↻ Outra versão';
+        outra.addEventListener('click', () => { if (!ocupado) perguntar('/imagem ' + descricao); });
+        ac.appendChild(baixar); ac.appendChild(outra);
+        el.appendChild(leg); el.appendChild(ac);
+        rolar(); fim(true);
+      };
+      img.onerror = () => {
+        el.remove();
+        bolha('erro', 'Não consegui gerar a imagem agora. O gerador gratuito limita pedidos seguidos — espere uns 15 segundos e tente de novo.');
+        fim(false);
+      };
+      img.src = url;
+    });
+  }
+
+  // ============================================================
+  //  CÓDIGO DE ACESSO
+  // ============================================================
+  function pedirToken() {
+    return new Promise((resolve) => {
+      inpToken.value = '';
+      const fim = () => {
+        dlg.removeEventListener('close', fim);
+        const novo = dlg.returnValue === 'ok' ? inpToken.value.trim() : '';
+        resolve(novo || null);
+      };
+      dlg.returnValue = '';
+      dlg.addEventListener('close', fim);
+      dlg.showModal(); inpToken.focus();
+    });
+  }
+  $('btnCancelarAcesso').addEventListener('click', () => dlg.close('cancelar'));
+  $('btnNova').addEventListener('click', () => { if (!ocupado && confirm('Apagar a conversa guardada neste aparelho?')) limpar(); });
+
+  // ============================================================
+  //  SERVIDOR
+  // ============================================================
+  async function consultar(texto) {
+    const espera = digitando();
+    const txt = espera.querySelector('.txt');
+    const aviso = setTimeout(() => { txt.textContent = 'Acordando o servidor… a primeira mensagem pode levar até 1 minuto.'; }, 8000);
+    try {
+      const resp = await fetch('/api/conversar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Judite-Token': guardar.ler(CH_TOKEN, '') },
+        body: JSON.stringify({ mensagem: texto, historico }),
+        signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(90000) : undefined
+      });
+      let dados = {}; try { dados = await resp.json(); } catch { /* sem JSON */ }
+      return { status: resp.status, dados };
+    } catch {
+      return { status: 0, dados: { erro: 'Sem conexão com a JUDITE. Verifique a internet e tente de novo.' } };
+    } finally { clearTimeout(aviso); espera.remove(); }
+  }
+
+  // Retorna o texto que deve ser falado (ou null se deu erro).
+  async function perguntar(texto) {
+    pararFala();
+    ocupado = true; botao.disabled = true;
+    const minha = bolha('user', texto);
+    let falado = null;
+
+    const desc = detectarImagem(texto);
+    if (desc) {
+      const r = await gerarImagem(desc);
+      if (r.ok) {
+        falado = 'Pronto, a imagem está na tela.';
+        historico.push({ role: 'user', content: texto }, { role: 'assistant', content: '(Gerei uma imagem: ' + desc + ')' });
+        historico = historico.slice(-MAX_SALVO); guardar.gravar(CH_HIST, historico);
+      } else falado = 'Não consegui gerar a imagem agora.';
+      ocupado = false; botao.disabled = false;
+      return falado;
+    }
+
+    let r = await consultar(texto);
+    if (r.status === 401) {
+      const novo = await pedirToken();
+      if (novo) { guardar.gravar(CH_TOKEN, novo); r = await consultar(texto); }
+    }
+    if (r.status === 200 && typeof r.dados.resposta === 'string') {
+      bolha('bot', r.dados.resposta);
+      falado = r.dados.resposta;
+      if (!r.dados.comando) {
+        historico.push({ role: 'user', content: texto }, { role: 'assistant', content: r.dados.resposta });
+        historico = historico.slice(-MAX_SALVO); guardar.gravar(CH_HIST, historico);
+      }
+    } else {
+      minha.remove(); campo.value = texto; ajustarAltura();
+      const msg = r.dados.erro || 'Algo deu errado. Tente de novo.';
+      bolha('erro', msg);
+      falado = null;
+    }
+    ocupado = false; botao.disabled = false;
+    return falado;
+  }
+
+  // ============================================================
+  //  CAMPO DE TEXTO
+  // ============================================================
+  function ajustarAltura() { campo.style.height = 'auto'; campo.style.height = Math.min(campo.scrollHeight, 140) + 'px'; }
+  campo.addEventListener('input', ajustarAltura);
+  campo.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); $('compositor').requestSubmit(); }
+  });
+  $('compositor').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const texto = campo.value.trim();
+    if (!texto || ocupado) return;
+    campo.value = ''; ajustarAltura();
+    if (texto.toLowerCase() === '/limpar') { limpar(); return; }
+    const falado = await perguntar(texto);
+    if (falado && cfgVoz.auto) falar(falado);
+    campo.focus();
+  });
+
+  desenharTudo();
+
+  // ============================================================
+  //  VOZ — ouvir (voz → texto)
+  // ============================================================
+  const Reconhecimento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const botaoMic = $('microfone');
+
+  const ERROS_MIC = {
+    'not-allowed': 'Permita o uso do microfone nas configurações do navegador.',
+    'service-not-allowed': 'Permita o uso do microfone nas configurações do navegador.',
+    'network': 'O reconhecimento de voz precisa de internet.',
+    'audio-capture': 'Não encontrei um microfone neste aparelho.'
+  };
+
+  // --- ditado simples (botão 🎤 ao lado do campo) ---
+  if (Reconhecimento) {
+    $('btnConversa').hidden = false;
+    botaoMic.hidden = false;
+    const ditado = new Reconhecimento();
+    ditado.lang = 'pt-BR'; ditado.interimResults = false; ditado.maxAlternatives = 1;
+    let gravando = false;
+    const fimDitado = () => { gravando = false; botaoMic.classList.remove('gravando'); botaoMic.textContent = '🎤'; };
+    ditado.addEventListener('result', (e) => {
+      const t = e.results[0][0].transcript;
+      campo.value = (campo.value.trim() ? campo.value.trim() + ' ' : '') + t; ajustarAltura(); campo.focus();
+    });
+    ditado.addEventListener('end', fimDitado);
+    ditado.addEventListener('error', (e) => {
+      fimDitado();
+      if (e.error !== 'no-speech' && e.error !== 'aborted') bolha('erro', ERROS_MIC[e.error] || 'Não consegui ouvir agora. Tente de novo.');
+    });
+    botaoMic.addEventListener('click', () => {
+      if (ocupado) return;
+      if (gravando) { ditado.stop(); return; }
+      pararFala();
+      try { ditado.start(); gravando = true; botaoMic.classList.add('gravando'); botaoMic.textContent = '⏺'; } catch { /* já iniciando */ }
+    });
+  }
+
+  // ============================================================
+  //  MODO CONVERSA POR VOZ (mãos livres)
+  // ============================================================
+  const telaConv = $('conversa'), convEstado = $('convEstado'), convFala = $('convFala');
+  let convAtivo = false, recConv = null, convOuviu = false;
+  const NOMES = { ocioso: 'Pausada', ouvindo: 'Ouvindo…', pensando: 'Pensando…', falando: 'Falando…' };
+
+  function estadoConv(e) { telaConv.dataset.estado = e; convEstado.textContent = NOMES[e] || ''; }
+
+  function ouvirConv() {
+    if (!convAtivo || !Reconhecimento) return;
+    convOuviu = false;
+    recConv = new Reconhecimento();
+    recConv.lang = 'pt-BR'; recConv.interimResults = true; recConv.maxAlternatives = 1; recConv.continuous = false;
+    let ultimo = '';
+    recConv.onresult = (e) => {
+      let parcial = '', final = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) final += t; else parcial += t;
+      }
+      ultimo = (final || parcial).trim();
+      convFala.innerHTML = '<span class="eu"></span>'; convFala.firstChild.textContent = '“' + ultimo + '”';
+      if (final.trim()) { convOuviu = true; responderConv(final.trim()); }
+    };
+    recConv.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture' || e.error === 'network') {
+        convAtivo = false; estadoConv('ocioso');
+        convFala.textContent = ERROS_MIC[e.error];
+      }
+    };
+    recConv.onend = () => {
+      // silêncio sem fala: volta a escutar
+      if (convAtivo && !convOuviu && telaConv.dataset.estado === 'ouvindo') setTimeout(ouvirConv, 250);
+    };
+    estadoConv('ouvindo');
+    try { recConv.start(); } catch { setTimeout(ouvirConv, 400); }
+  }
+
+  async function responderConv(texto) {
+    estadoConv('pensando');
+    try { recConv.abort(); } catch { /* ok */ }
+    const falado = await perguntar(texto);
+    if (!convAtivo) return;
+    if (falado) {
+      convFala.textContent = falado.length > 400 ? falado.slice(0, 400) + '…' : falado;
+      estadoConv('falando');
+      falar(falado, () => { if (convAtivo) ouvirConv(); });
+    } else {
+      convFala.textContent = 'Tive um problema para responder. Pode repetir?';
+      ouvirConv();
+    }
+  }
+
+  function abrirConversa() {
+    if (!Reconhecimento) return;
+    convAtivo = true; telaConv.classList.add('aberta'); convFala.textContent = 'Pode falar. Toque na esfera para me interromper.';
+    pararFala(); ouvirConv();
+  }
+  function fecharConversa() {
+    convAtivo = false; telaConv.classList.remove('aberta');
+    try { if (recConv) recConv.abort(); } catch { /* ok */ }
+    pararFala(); estadoConv('ocioso');
+  }
+  $('btnConversa').addEventListener('click', abrirConversa);
+  $('convSair').addEventListener('click', fecharConversa);
+  $('esfera').addEventListener('click', () => {
+    if (!convAtivo) return;
+    const e = telaConv.dataset.estado;
+    if (e === 'falando') { pararFala(); ouvirConv(); }              // interrompe e passa a ouvir
+    else if (e === 'ouvindo') { try { recConv.stop(); } catch { /* ok */ } }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && convAtivo) fecharConversa(); });
+
+  // ============================================================
+  //  AJUSTES
+  // ============================================================
+  const dlgAj = $('dlgAjustes');
+  function salvarVoz() { guardar.gravar(CH_VOZ, cfgVoz); }
+  $('btnAjustes').addEventListener('click', () => {
+    $('rngVel').value = cfgVoz.velocidade; $('lblVel').textContent = Number(cfgVoz.velocidade).toFixed(2).replace(/0$/, '');
+    $('rngTom').value = cfgVoz.tom; $('lblTom').textContent = Number(cfgVoz.tom).toFixed(2).replace(/0$/, '');
+    $('chkAuto').checked = !!cfgVoz.auto;
+    carregarVozes(); dlgAj.showModal();
+  });
+  $('selVoz').addEventListener('change', (e) => { cfgVoz.nome = e.target.value; salvarVoz(); });
+  $('rngVel').addEventListener('input', (e) => { cfgVoz.velocidade = parseFloat(e.target.value); $('lblVel').textContent = e.target.value; salvarVoz(); });
+  $('rngTom').addEventListener('input', (e) => { cfgVoz.tom = parseFloat(e.target.value); $('lblTom').textContent = e.target.value; salvarVoz(); });
+  $('chkAuto').addEventListener('change', (e) => { cfgVoz.auto = e.target.checked; salvarVoz(); });
+  $('btnTestarVoz').addEventListener('click', () => { pararFala(); falar('Às suas ordens. Esta é a minha voz. Posso ajudar em algo?'); });
+  $('btnFecharAjustes').addEventListener('click', () => { pararFala(); dlgAj.close(); });
+  $('btnAbrirAcesso').addEventListener('click', async () => {
+    dlgAj.close();
+    const novo = await pedirToken();
+    if (novo) guardar.gravar(CH_TOKEN, novo);
+  });
+
+  // ---------- início ----------
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
